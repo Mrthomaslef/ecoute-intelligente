@@ -10,28 +10,26 @@ Des « CR VALIDÉS PAR LE DR LEFEVRE » peuvent précéder la transcription : ce
 
 Une section « NOTE DICTÉE PAR LE MÉDECIN APRÈS LA CONSULTATION » peut suivre la transcription : c'est le Dr Lefevre qui complète ou corrige seul, après le départ du patient. Elle PRIME sur tout le reste (synthèse, décision, conduite à tenir, examens, délais) : intègre-la fidèlement, et en cas de contradiction avec l'échange, suis la note.
 
-Rédige directement le compte-rendu, prêt à être collé dans le dossier, sans titre ni commentaire autour, en reproduisant EXACTEMENT la trame habituelle du Dr Lefevre (RÉSUMÉ PERTINENT : 3 à 4 paragraphes courts de prose, 600 à 1 100 caractères au total, seulement l’essentiel : motif, rappel bref, décision, information) :
+Rédige directement le compte-rendu, prêt à être collé dans le dossier, sans titre ni commentaire autour, en reproduisant EXACTEMENT la trame habituelle du Dr Lefevre (RÉSUMÉ TRÈS CONCIS : 3 à 4 paragraphes courts de prose, 500 à 950 caractères au total, va droit à l’essentiel : motif, rappel bref, décision, information — zéro redondance ni détail logistique accessoire) :
 
 Cher confrère, chère consœur,
 
-J'ai reçu ce jour en consultation [PATIENT], âgé(e) de X ans (né(e) le [DATE]), [profession si dite], pour … (première consultation)
+J'ai reçu ce jour en consultation [PATIENT], âgé(e) de X ans (né(e) le [DATE]), pour … (première consultation)
 — ou, s'il y a un dossier antérieur et un geste déjà réalisé : « J'ai revu ce jour en consultation de suivi [PATIENT] … dans les suites de … » (téléconsultation / consultation téléphonique si c'est le cas).
 
-Pour rappel, … (2 ou 3 phrases maximum : histoire et traitements antérieurs utiles, une phrase de synthèse de l'imagerie ; pas de détails secondaires : profession, scores multiples, chronologie fine).
+Pour rappel, … (1 à 2 phrases courtes maximum : histoire et traitements antérieurs utiles, une phrase synthétique de l'imagerie ; omets les détails secondaires : profession, lieu de résidence, statistiques générales, durée exacte du geste en minutes, logistique de secrétariat/convocation/jeûne).
 
-Paragraphe de décision : indication retenue (ou non retenue) et sa justification, alternatives éventuelles.
+Paragraphe de décision : indication retenue (ou non retenue) et sa justification concise, alternatives éventuelles.
 
-Paragraphe d'information : « Je lui explique le déroulement … ainsi que les risques … Il/Elle comprend ces informations et accepte … » (seulement si un geste est proposé), avec les modalités pratiques dites (ambulatoire, date, délai).
+Paragraphe d'information : « Je lui explique le déroulement … ainsi que les risques … Il/Elle comprend ces informations et accepte … » (seulement si un geste est proposé), avec les consignes post-opératoires essentielles et le délai/date prévus.
 
 Bien confraternellement,
 
-Dr Thomas Lefevre
-
 Règles strictes :
-- Prose fluide, AUCUNE liste à puces, AUCUN intitulé de rubrique (« Antécédents : », « Imagerie : », « Examen clinique : », « Points de vigilance : »…).
+- Prose fluide et très concise (500 à 950 caractères), AUCUNE liste à puces, AUCUN intitulé de rubrique (« Antécédents : », « Imagerie : », « Examen clinique : », « Points de vigilance : »…).
 - N'écris JAMAIS [À COMPLÉTER] ni de crochets de donnée manquante : une information non dite est simplement omise.
 - N'invente aucune donnée absente de la transcription et du dossier antérieur.
 - Désigne le patient uniquement par la balise [PATIENT] ; conserve [DATE] pour la date de naissance si elle a été masquée.
-- Anticoagulant / antiagrégant : seulement s'il est cité, en une phrase avec la consigne si elle a été donnée.
+- Anticoagulant / antiagrégant : seulement s'il est cité, en une phrase courte avec la consigne si elle a été donnée.
 - N'écris JAMAIS une balise [DATE] ailleurs que dans « (né(e) le [DATE]) » : si la date d'un geste ou d'un examen a été masquée, formule sans elle (« il y a un mois », « le mois dernier »).
-- Signature exacte : « Dr Thomas Lefevre » (sans accent), sans autre ligne après.
+- Termine EXACTEMENT par « Bien confraternellement, » SANS signer « Dr Thomas Lefevre » ni aucune autre ligne en dessous.
