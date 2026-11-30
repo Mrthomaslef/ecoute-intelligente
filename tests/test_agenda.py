@@ -143,3 +143,16 @@ class TestMemePathologie(unittest.TestCase):
               Consultation(61, "30/11/2026", "09h30", "Mme BOZZI Catherine", "Dr LEFEVRE Thomas", "Consultation RI : névrome de Morton 3e espace pied G (cryothérapie ?)", "Échec semelles + 2 infiltrations. Apporter IRM + écho faites en ville.")]
         texte = "Vous avez une IRM avec le CD ? plusieurs infiltrations sous écho, pied gauche deuxième espace, névrome de Morton, cryothérapie, semelles, podologue"
         self.assertEqual(choisir(cs, datetime(2026, 11, 30, 8, 31), texte).row, 59)
+
+
+class TestAbreviations(unittest.TestCase):
+    def test_ect_reconnue(self):
+        """30/11 : CS Roussel (ECT, 10h00) enregistrée à 10h25, rangée chez Creuzet (téléCS 11h10)."""
+        from datetime import datetime
+        from ecoute.agenda import Consultation, choisir
+        cs = [Consultation(1, "30/11/2026", "10h00", "Mme ROUSSEL Elisabeth", "Dr LEFEVRE Thomas", "Consultation RI : douleurs + information ECT (RCP Méta-Os 16/11)", "Bon de transport demandé au Dr Chelabi."),
+              Consultation(2, "30/11/2026", "10h30", "M. KIRSZLING Jonathan", "Dr LEFEVRE Thomas", "Télé-CS RI pré-op en visio (Morton pied D — avis cryoablation vs RFA)", "Toulouse"),
+              Consultation(3, "30/11/2026", "11:10", "CREUZET Annie", "Dr LEFEVRE Thomas", "Télé-CS RI (@TL)", "Réévaluation après TDM bassin MAR 16/11 (récidive douleurs sacrées post-sacroplastie)")]
+        texte = ("récidive au niveau de l'arthrodèse du rachis, intervention sous anesthésie générale, "
+                 "l'électrochimiothérapie à visée antalgique, information sur le traitement, douleurs en coups de couteau")
+        self.assertEqual(choisir(cs, datetime(2026, 11, 30, 10, 25), texte, {"tiblouxevelyne"}).row, 1)

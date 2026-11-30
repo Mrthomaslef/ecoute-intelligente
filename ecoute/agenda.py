@@ -183,8 +183,14 @@ _MOTS_VIDES = {"consultation", "teleconsultation", "specialisee", "suivi", "pour
                "intervention", "interventionnelle", "consultations", "programme", "programmee"}
 
 
+_ABREVIATIONS = {"ect": "electrochimiotherapie", "rf": "radiofrequence", "oo": "osteome osteoide",
+                 "tcg": "tumeur cellules geantes", "koa": "kyste osseux anevrismal", "ttcg": "tumeur tenosynoviale",
+                 "cryo": "cryotherapie", "cimento": "cimentoplastie", "iap": "infiltration articulaire posterieure"}
+
+
 def _racines(texte: str) -> set[str]:
-    return {m[:6] for m in re.findall(r"[a-z]{4,}", norm(texte)) if m not in _MOTS_VIDES}
+    t = re.sub(r"[a-z]+", lambda m: _ABREVIATIONS.get(m.group(0), m.group(0)), norm(texte))
+    return {m[:6] for m in re.findall(r"[a-z]{4,}", t) if m not in _MOTS_VIDES}
 
 
 _MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
