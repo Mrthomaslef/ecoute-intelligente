@@ -225,6 +225,19 @@ def choisir(consultations: list[Consultation], debut: datetime, texte_brut: str,
     pool = cites or miennes
     scores = sorted(((score_contenu(c, texte_brut), i) for i, c in enumerate(pool)), reverse=True)
     if scores and scores[0][0] >= 2 and (len(scores) == 1 or scores[0][0] > scores[1][0]):
+        # Même pathologie chez le patient du créneau (± 20 min) : le créneau l'emporte, sauf écart net de contenu
+        # (30/11 : Mme Tibloux, Morton, 08h30, rangée chez Mme Bozzi, Morton aussi, 09h30).
+        t = debut.hour * 60 + debut.minute
+        proches = [(abs(c.minutes() - t), i) for i, c in enumerate(pool)
+                   if c.minutes() is not None and abs(c.minutes() - t) <= 20
+                   and norm_nom(c.patient) not in deja_faits]
+        if proches:
+            i_proche = min(proches)[1]
+            s_proche = score_contenu(pool[i_proche], texte_brut)
+            dates = lambda c: len({d[:5] for d in re.findall(r"\b\d{2}/\d{2}", f"{c.titre} {c.remarques}")}
+                                  & _dates_dites(texte_brut))  # noqa: E731
+            if s_proche >= 2 and dates(pool[scores[0][1]]) <= dates(pool[i_proche]):
+                return pool[i_proche]
         return pool[scores[0][1]]
     candidats = cites or ([c for c in miennes if norm_nom(c.patient) not in deja_faits] or miennes)
     # 3. Créneau horaire le plus proche du début de l'enregistrement

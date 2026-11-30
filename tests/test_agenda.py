@@ -132,3 +132,14 @@ class TestDateCitee(unittest.TestCase):
               Consultation(53, "23/11/2026", "11h30", "Mme CHEMLA Toscane", "Dr LEFEVRE Thomas", "CS pré-op (cryo récidive TCG tibia proximal / genou)", "CS anesth 14h00. Cryo 01/12 08h30.")]
         texte = "ça dure combien de temps l'opération, la prescription je vous l'envoie par mail, j'ai le 5 janvier 7h30"
         self.assertEqual(choisir(cs, datetime(2026, 11, 23, 11, 17), texte, {"lafontestelle"}).row, 50)
+
+
+class TestMemePathologie(unittest.TestCase):
+    def test_creneau_l_emporte_si_meme_pathologie(self):
+        """30/11 : Morton à 08h31 (Mme Tibloux, 08h30) rangé chez Mme Bozzi (Morton aussi, 09h30)."""
+        from datetime import datetime
+        from ecoute.agenda import Consultation, choisir
+        cs = [Consultation(59, "30/11/2026", "08h30", "Mme TIBLOUX Evelyne", "Dr LEFEVRE Thomas", "Consultation RI : névrome de Morton (cryothérapie ?)", "82 ans, IRM en sa possession (à apporter)."),
+              Consultation(61, "30/11/2026", "09h30", "Mme BOZZI Catherine", "Dr LEFEVRE Thomas", "Consultation RI : névrome de Morton 3e espace pied G (cryothérapie ?)", "Échec semelles + 2 infiltrations. Apporter IRM + écho faites en ville.")]
+        texte = "Vous avez une IRM avec le CD ? plusieurs infiltrations sous écho, pied gauche deuxième espace, névrome de Morton, cryothérapie, semelles, podologue"
+        self.assertEqual(choisir(cs, datetime(2026, 11, 30, 8, 31), texte).row, 59)
