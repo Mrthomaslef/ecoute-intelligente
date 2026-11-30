@@ -211,7 +211,20 @@ def message(tout_ok: bool, lignes: list[str], rangees: list[str]) -> str:
 def envoyer_imessage(texte: str) -> bool:
     script = ('on run argv\n tell application "Messages" to send (item 1 of argv) to participant '
               '(item 2 of argv) of (1st account whose service type = iMessage)\nend run')
-    p = _run(["osascript", "-e", script, texte, MOI], 60)
+    _run(["open", "-gja", "Messages"], 30)  # Messages lent à répondre au réveil : on l'ouvre d'abord
+    time.sleep(10)
+    for essai in range(2):
+        p = _run(["osascript", "-e", script, texte, MOI], 180)
+        if p.returncode == 0:
+            break
+        print(f"iMessage, essai {essai + 1} : {(p.stderr or p.stdout).strip()[:200]}")
+        # Messages figé (AppleEvent -1712) : on le redémarre puis on réessaie
+        _run(["osascript", "-e", 'tell application "Messages" to quit'], 20)
+        time.sleep(5)
+        _run(["pkill", "-x", "Messages"], 10)
+        time.sleep(3)
+        _run(["open", "-gja", "Messages"], 30)
+        time.sleep(20)
     if p.returncode != 0:  # repli : notification locale
         _run(["osascript", "-e", f'display notification "{texte[:200]}" with title "Écoute intelligente"'])
     return p.returncode == 0
