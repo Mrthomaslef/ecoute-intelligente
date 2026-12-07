@@ -219,12 +219,8 @@ def demander_claude(liste: str, transcription: str) -> dict:
     consigne = (cli.RACINE_PROJET / "prompts" / "rcp_suite.md").read_text(encoding="utf-8")
     entree = (f"{consigne}\n\n---\nLISTE PRÉPARATOIRE ANONYMISÉE :\n\n{liste or '(aucune liste déposée)'}"
               f"\n\n---\nTRANSCRIPTION ANONYMISÉE :\n\n{transcription}\n")
-    cmd = [os.environ.get("ECOUTE_CLAUDE", "claude"), "-p", "--model", cli.MODELE_CLAUDE,
-           "--tools", "", "--no-session-persistence"]
-    proc = subprocess.run(cmd, input=entree, capture_output=True, text=True, timeout=900)
-    if proc.returncode != 0 or not proc.stdout.strip():
-        raise RuntimeError(f"Claude : {proc.stderr.strip() or proc.stdout.strip()}")
-    return lire_json(proc.stdout)
+    sortie, _modele = cli.appeler_llm(entree, timeout=900)
+    return lire_json(sortie)
 
 
 def lire_json(sortie: str) -> dict:

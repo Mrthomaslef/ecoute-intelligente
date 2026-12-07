@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -217,6 +218,71 @@ def creer_note(brut: str, type_note: str, audio: Path | None = None,
     return note
 
 
+def _trouver_binaire(env_var: str, nom: str) -> str:
+    explicite = os.environ.get(env_var)
+    if explicite:
+        return explicite
+    trouve = shutil.which(nom)
+    if trouve:
+        return trouve
+    for d in (Path.home() / ".local/bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin")):
+        cand = d / nom
+        if cand.exists():
+            return str(cand)
+    return nom
+
+
+def appeler_llm(entree: str, timeout: int = 900) -> tuple[str, str]:
+    """Appelle Claude en priorité, puis bascule automatiquement sur Codex en cas d'échec."""
+    env = os.environ.copy()
+    extra = f"{Path.home() / '.local/bin'}:/opt/homebrew/bin:/usr/local/bin"
+    env["PATH"] = f"{extra}:{env.get('PATH', '')}"
+
+    log(f"Rédaction par Claude ({MODELE_CLAUDE})…")
+    claude_bin = _trouver_binaire("ECOUTE_CLAUDE", "claude")
+    cmd_claude = [
+        claude_bin, "-p",
+        "--model", MODELE_CLAUDE,
+        "--tools", "",
+        "--no-session-persistence",
+    ]
+    err_claude = ""
+    try:
+        proc = subprocess.run(cmd_claude, input=entree, capture_output=True, text=True,
+                              timeout=timeout, env=env)
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout, MODELE_CLAUDE
+        err_claude = (proc.stderr.strip() or proc.stdout.strip() or f"code {proc.returncode}")
+    except Exception as e:  # noqa: BLE001
+        err_claude = str(e)
+
+    resume_err = err_claude.splitlines()[0][:180] if err_claude else "indisponible"
+    log(f"Claude indisponible ({resume_err}) — bascule automatique sur Codex…")
+    codex_bin = _trouver_binaire("ECOUTE_CODEX", "codex")
+    with tempfile.TemporaryDirectory(prefix="ecoute_codex_") as tmpdir:
+        out_path = Path(tmpdir) / "out.txt"
+        cmd_codex = [
+            codex_bin, "exec",
+            "--skip-git-repo-check",
+            "--sandbox", "read-only",
+            "--ephemeral",
+            "-C", tmpdir,
+            "-o", str(out_path),
+            "-",
+        ]
+        try:
+            proc2 = subprocess.run(cmd_codex, input=entree, capture_output=True, text=True,
+                                   timeout=timeout, env=env)
+            texte = out_path.read_text(encoding="utf-8").strip() if out_path.exists() else ""
+            if proc2.returncode == 0 and texte:
+                return texte, "codex"
+            err_codex = (proc2.stderr.strip() or proc2.stdout.strip() or f"code {proc2.returncode}")
+        except Exception as e:  # noqa: BLE001
+            err_codex = str(e)
+
+    raise RuntimeError(f"Échec de Claude ({resume_err}) et de Codex ({err_codex[:180]})")
+
+
 # --------------------------------------------------------------- rédaction
 def rediger(note: Path, noms_extra: list[str] | None = None, trame: str | None = None,
             contexte: str | None = None, premiere: bool | None = None) -> Path:
@@ -253,18 +319,9 @@ def rediger(note: Path, noms_extra: list[str] | None = None, trame: str | None =
     elif premiere is False:
         entree += "---\nTYPE DE CONSULTATION : CONSULTATION AVEC DOSSIER ANTÉRIEUR (suivi possible).\n\n"
     entree += f"---\nTRANSCRIPTION ANONYMISÉE :\n\n{res.texte}\n"
-    log(f"Rédaction par Claude ({MODELE_CLAUDE})…")
-    cmd = [
-        os.environ.get("ECOUTE_CLAUDE", "claude"), "-p",
-        "--model", MODELE_CLAUDE,
-        "--tools", "",
-        "--no-session-persistence",
-    ]
-    proc = subprocess.run(cmd, input=entree, capture_output=True, text=True, timeout=900)
-    if proc.returncode != 0 or not proc.stdout.strip():
-        raise RuntimeError(f"Échec de Claude : {proc.stderr.strip() or proc.stdout.strip()}")
+    texte_redige, modele_utilise = appeler_llm(entree)
     sortie = chemin_libre(PRETS, f"{note.stem}_redige", ".md")
-    ecrire_note(sortie, {"type": type_note, "source": note.name, "modele": MODELE_CLAUDE}, proc.stdout)
+    ecrire_note(sortie, {"type": type_note, "source": note.name, "modele": modele_utilise}, texte_redige)
     if note.parent.resolve() in {VALIDE.resolve(), A_RELIRE.resolve()}:
         shutil.move(str(note), chemin_libre(ENVOYES, note.stem, ".md"))
     log(f"→ {sortie}")
