@@ -137,8 +137,11 @@ def v_drive() -> tuple[bool, str]:
     if p.returncode != 0:
         return False, "Drive inaccessible (rclone)"
     noms = {n.rstrip("/") for n in p.stdout.splitlines()}
-    attendus = [f"Consultation {j:%d}／{j:%m}", f"RCP {j:%d}／{j:%m}"]
-    manque = [a for a in attendus if a not in noms]
+    from .dossier import est_dossier_du_jour
+    from .rcp_suite import est_dossier_rcp
+    manque = [a for a, f in ((f"Consultation {j:%d}／{j:%m}", est_dossier_du_jour),
+                             (f"RCP {j:%d}／{j:%m}", est_dossier_rcp))
+              if not any(f(n, j) for n in noms)]
     if manque:
         return False, f"dossier(s) du jour absent(s) : {', '.join(m.replace('／', '/') for m in manque)}"
     return True, f"Drive OK, dossiers du jour présents ({j:%d/%m})"

@@ -41,7 +41,9 @@ def date_du_nom(nom: str, aujourd_hui: datetime) -> datetime | None:
         d = datetime(an, mo, j)
     except ValueError:
         return None
-    if not m.group(3) and d > aujourd_hui:  # « 28/12 » vu en janvier : année précédente
+    # « 28/12 » vu début janvier : année précédente. Mais « 08/12 » vu le 30/11 est une date À VENIR
+    # (dossiers préparés à l'avance) : on ne recule d'un an que si la date est à plus de 6 mois.
+    if not m.group(3) and (d - aujourd_hui).days > 183:
         d = d.replace(year=an - 1)
     return d
 
@@ -112,8 +114,12 @@ def menage(aujourd_hui: datetime | None = None, essai: bool = False) -> list[str
             jeton = jeton or _jeton()
             _deplacer(e["ID"], id_racine, ids[archive], jeton)
         contenus[archive].add(e["Name"])
-    for nom in (f"Consultation {jour:%d}／{jour:%m}", f"RCP {jour:%d}／{jour:%m}"):
-        if nom not in noms:
+    from .dossier import est_dossier_du_jour
+    from .rcp_suite import est_dossier_rcp
+    for nom, existe in ((f"Consultation {jour:%d}／{jour:%m}", est_dossier_du_jour),
+                        (f"RCP {jour:%d}／{jour:%m}", est_dossier_rcp)):
+        # « Consultation 07 12 » (préparé par l'agenda) compte comme dossier du jour : pas de doublon
+        if not any(existe(n, jour) for n in noms if n not in contenus):
             bilan.append(f"+ créé : {nom}")
             if not essai:
                 _rclone("mkdir", f"{dossier.RACINE}/{nom}")

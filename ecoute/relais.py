@@ -180,6 +180,8 @@ def a_traiter(anciennete_min: float = 0) -> list[tuple[Path, dict]]:
     if not RELAIS.exists():
         return prets
     for fiche in sorted(RELAIS.glob("*.json")):
+        if not present_localement(fiche):  # fiche iCloud « dataless » : illisible tant qu'elle n'est pas
+            continue                       # téléchargée (sinon l'enregistrement reste bloqué à jamais)
         try:
             info = json.loads(fiche.read_text(encoding="utf-8"))
         except (OSError, ValueError):

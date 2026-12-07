@@ -50,6 +50,17 @@ class TestRelais(unittest.TestCase):
             self.assertFalse(relais.present_localement(f))
             self.assertEqual(run.call_args[0][0][:2], ["brctl", "download"])
 
+    def test_fiche_icloud_non_telechargee(self):
+        wav = self.tmp / "en_cours.wav"
+        wav.write_bytes(b"RIFF" + b"\0" * 100)
+        relais.envoyer(wav, datetime(2026, 11, 16, 8, 48), datetime(2026, 11, 16, 8, 59), "cr")
+        vrai = relais.present_localement
+        with mock.patch.object(relais, "present_localement",
+                               side_effect=lambda c: False if c.suffix == ".json" else vrai(c)) as p:
+            self.assertEqual(relais.a_traiter(), [])  # fiche « dataless » : téléchargement demandé
+            self.assertTrue(any(c[0][0].suffix == ".json" for c in p.call_args_list))
+        self.assertEqual(len(relais.a_traiter()), 1)  # repris au passage suivant
+
     def test_mode(self):
         self.assertFalse(relais.est_enregistreur())
         (self.tmp / ".mode").write_text("enregistreur\n")
