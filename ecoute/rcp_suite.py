@@ -548,6 +548,56 @@ def ajouter_missions_agenda(entrees: list[dict]) -> int:
     return len(nouvelles)
 
 
+# ------------------------------------------------- archive Google Sheet
+ARCHIVE_RCP = Path.home() / ".t3/tools/orbis/rcp/rcp_archive.json"
+SCRIPT_SHEET_RCP = Path.home() / ".t3/tools/orbis/rcp/rcp_to_sheet.py"
+MOI_RE = re.compile(r"\b(thomas|lefevre|lefèvre|TL)\b", re.IGNORECASE)
+
+
+def lignes_archive(data: dict, patients: list[PatientRCP], missions: list[dict], jour: datetime) -> list[dict]:
+    """Une ligne par dossier pour l'onglet « RCP Méta-Os » ; ⭐ (« moi ») si geste RI, mission RI ou Thomas cité."""
+    lignes = []
+    for i, d in enumerate(data.get("dossiers", []), 1):
+        p = _patient(d, patients)
+        rid = lambda k: reidentifier(str(d.get(k) or ""), patients)  # noqa: E731
+        geste = rid("geste_ri")
+        ri = geste.lower().startswith("oui")
+        miss = [reidentifier(str(m.get("action", "")), patients) for m in missions
+                if p is not None and _patient(m, patients) is p]
+        suite = rid("suite_courte") or rid("suite")
+        cite = MOI_RE.search(" ".join([rid("decision"), suite, rid("discussion")]))
+        moi = " · ".join(miss) or (geste.split("—", 1)[-1].strip() if ri else "") or (suite if cite else "")
+        lignes.append({
+            "date": f"{jour:%d/%m/%Y}", "site": "",
+            "patient": (" ".join(x for x in (p.civilite, p.nom, p.prenom) if x) if p
+                        else (rid("nom_entendu") or f"Dossier {i}") + " (à identifier)"),
+            "ipp": p.ipp if p else "", "age": (f"{p.age(jour)} ans ({p.naissance})" if p and p.naissance
+                                               else rid("age_sexe")),
+            "contexte": rid("contexte_court") or rid("contexte"),
+            "decision": rid("decision_courte") or rid("decision"),
+            "geste": geste.removeprefix("Oui — ").removeprefix("Oui") or "Non",
+            "suite": suite, "moi": moi, "statut": "À faire" if moi else "", "ouvert": bool(moi),
+        })
+    return lignes
+
+
+def archiver_sheet(lignes: list[dict], jour: datetime) -> int:
+    """Ajoute la RCP du jour à l'archive privée puis reconstruit l'onglet « RCP Méta-Os » du Sheet.
+    Une RCP déjà archivée (corrigée à la main) n'est jamais écrasée."""
+    if not SCRIPT_SHEET_RCP.exists():
+        return 0
+    archive = json.loads(ARCHIVE_RCP.read_text(encoding="utf-8")) if ARCHIVE_RCP.exists() else []
+    date = f"{jour:%d/%m/%Y}"
+    if any(r.get("date") == date for r in archive):
+        cli.log(f"RCP : {date} déjà dans l'archive du Sheet (non écrasée).")
+        return 0
+    ARCHIVE_RCP.write_text(json.dumps(lignes + archive, ensure_ascii=False, indent=1), encoding="utf-8")
+    r = subprocess.run(["python3", str(SCRIPT_SHEET_RCP)], capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout)[-300:])
+    return len(lignes)
+
+
 # ------------------------------------------------------------ tout
 def suite_rcp(brut: str, jour: datetime, brouillons: bool = True, agenda_ri: bool = True,
               drive: bool = True) -> dict:
@@ -601,6 +651,10 @@ def suite_rcp(brut: str, jour: datetime, brouillons: bool = True, agenda_ri: boo
             bilan["missions"] = ajouter_missions_agenda(entrees_agenda(data, patients, mails, jour))
         except Exception as e:  # noqa: BLE001
             cli.log(f"RCP : missions non ajoutées à l'agenda ({e}).")
+    try:
+        bilan["sheet"] = archiver_sheet(lignes_archive(data, patients, data.get("missions", []), jour), jour)
+    except Exception as e:  # noqa: BLE001
+        cli.log(f"RCP : archive Sheet non mise à jour ({e}).")
     cli.log(f"RCP : {bilan}")
     cli.notifier(f"RCP : Word prêt, {n} brouillon(s) dans la boîte AP-HP, "
                  f"{bilan.get('missions', 0)} mission(s) dans l'Agenda RI.")
