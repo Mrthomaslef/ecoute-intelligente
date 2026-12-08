@@ -11,6 +11,7 @@ Rien ne part vers Claude tant qu'une note n'a pas été déplacée dans 3_Valide
 from __future__ import annotations
 
 import argparse
+import gc
 import os
 import re
 import shutil
@@ -156,28 +157,52 @@ def segment_valide(seg: dict) -> bool:
     return not (seg.get("no_speech_prob", 0) > 0.6 and seg.get("avg_logprob", 0) < -1.0)
 
 
+def liberer_memoire_whisper(decharger_modele: bool = True) -> None:
+    """Libère le cache Metal MLX (et optionnellement les poids Whisper en RAM)."""
+    if decharger_modele:
+        mod = sys.modules.get("mlx_whisper.transcribe")
+        holder = getattr(mod, "ModelHolder", None) if mod is not None else None
+        if holder is not None:
+            holder.model = None
+            holder.model_path = None
+    gc.collect()
+    try:
+        import mlx.core as mx
+        clear = getattr(mx, "clear_cache", None) or getattr(getattr(mx, "metal", None), "clear_cache", None)
+        if clear is not None:
+            clear()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def transcrire(source, modele: str | None = None, contexte: str = "") -> str:
     """Transcrit un fichier (chemin) ou un tableau numpy 16 kHz, en français."""
     try:
         import mlx_whisper
     except ImportError:
         sys.exit("mlx-whisper absent : lancez ./install.sh")
-    res = mlx_whisper.transcribe(
-        source if not isinstance(source, Path) else str(source),
-        path_or_hf_repo=modele or MODELE_WHISPER,
-        language="fr",
-        initial_prompt=(consigne_vocabulaire() + " " + contexte[-300:]).strip(),
-        condition_on_previous_text=False,
-        temperature=(0.0, 0.2, 0.4),
-        verbose=None,
-    )
-    texte = "\n".join(s["text"].strip() for s in res.get("segments", []) if segment_valide(s))
-    return corriger(texte)
+    try:
+        res = mlx_whisper.transcribe(
+            source if not isinstance(source, Path) else str(source),
+            path_or_hf_repo=modele or MODELE_WHISPER,
+            language="fr",
+            initial_prompt=(consigne_vocabulaire() + " " + contexte[-300:]).strip(),
+            condition_on_previous_text=False,
+            temperature=(0.0, 0.2, 0.4),
+            verbose=None,
+        )
+        texte = "\n".join(s["text"].strip() for s in res.get("segments", []) if segment_valide(s))
+        return corriger(texte)
+    finally:
+        liberer_memoire_whisper(decharger_modele=False)
 
 
 def transcrire_audio(audio: Path, modele: str | None = None) -> str:
     log(f"Transcription locale ({(modele or MODELE_WHISPER).split('/')[-1]})…")
-    return transcrire(audio, modele)
+    try:
+        return transcrire(audio, modele)
+    finally:
+        liberer_memoire_whisper(decharger_modele=True)
 
 
 def deviner_type(audio: Path) -> str:
