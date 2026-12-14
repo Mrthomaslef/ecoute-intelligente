@@ -169,11 +169,17 @@ def document_du_patient(debut: datetime, fin: datetime | None, mots_patient: lis
     # Les CR validés (« CR consultation ») sont des sorties, jamais le dossier antérieur d'un patient.
     candidats = sorted((d for d in docs if d.modifie <= fin and not _norm(d.titre).startswith("cr consult")),
                        key=lambda d: d.modifie, reverse=True)
+    # Le nom de famille (mots en MAJUSCULES) fait foi : deux patients du jour peuvent partager
+    # un prénom (« MARANDET Franck » / « DENIS Franck ») — jamais de rattachement sur le prénom seul.
+    famille = [m for m in mots_patient if len(m) >= 3 and m.isupper()] or mots_patient
+    for d in candidats:  # titre contenant le nom complet
+        if all(concerne(d.titre, [m]) for m in mots_patient if len(m) >= 4):
+            return d, lecteur(d)
     for d in candidats:
-        if concerne(d.titre, mots_patient):
+        if concerne(d.titre, famille):
             return d, lecteur(d)
     for d in candidats:
         texte = lecteur(d)
-        if concerne(texte, mots_patient):
+        if concerne(texte, famille):
             return d, texte
     return None, None

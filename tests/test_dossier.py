@@ -50,6 +50,16 @@ class TestDossier(unittest.TestCase):
         self.assertTrue(concerne("Mme Dos Santos", ["SANTOS"]))
         self.assertFalse(concerne("Mme Dos Santos", ["DOS"]))
 
+    def test_meme_prenom_jamais_le_dossier_d_un_autre(self):
+        # 14/12/2026 : « MARANDET Franck » avait reçu le dossier de « DENIS Franck » (prénom commun).
+        docs = [Document("m", "c/08h50 MARANDET Franck", "08h50 MARANDET Franck (teleCS suivi)", datetime(2026, 12, 13, 5, 32)),
+                Document("d", "c/09h10 DENIS Franck", "09h10 DENIS Franck (teleCS suivi)", datetime(2026, 12, 13, 5, 33))]
+        lire = lambda d: "Franck"
+        fin = datetime(2026, 12, 14, 9, 0)
+        self.assertEqual(document_du_patient(JOUR, fin, ["MARANDET", "Franck"], docs, lire)[0].id, "m")
+        self.assertEqual(document_du_patient(JOUR, fin, ["DENIS", "Franck"], docs, lire)[0].id, "d")
+        self.assertEqual(document_du_patient(JOUR, fin, ["DUPONT", "Franck"], docs, lire), (None, None))
+
     def test_document_depose_apres_l_ecoute(self):
         # Le document du patient est souvent déposé juste après la consultation : il doit être retenu.
         docs = [Document("x", "c/Coeuille", "Coeuille", datetime(2026, 11, 23, 8, 47))]
